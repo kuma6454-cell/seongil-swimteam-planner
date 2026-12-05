@@ -1,0 +1,34 @@
+---
+name: swim-meet-schedule
+description: 수영대회 출전선수 명단(대진표) PDF에서 우리 팀 선수들의 종목·조·레인을 찾아, 날짜별 예상 소집/출전 시간과 "전체 N개 조 중 n조 / 해당 종목 1조 예상 소집 시간"을 정리한 스케줄표 PDF를 만든다. "대진표 확인", "조/레인 체크", "대회 스케줄표", "소집 시간" 요청 시 사용.
+---
+
+# 수영대회 팀 스케줄표 만들기
+
+입력: 대회 측 `경영 출전선수명단` PDF (경기번호 `101-3 남자유년부 자유형50m 예` 형식의 조 헤더와 레인 1–8 행) + 선수 명단.
+출력: `schedule.pdf` (1. 날짜별 출전 스케줄, 2. 종목별 조 편성·첫 조 소집 시간), `schedule.json`, `schedule.html`.
+
+## 순서
+
+1. **대회 확인** – `pdftotext -layout`로 앞부분을 보고 대회명이 맞는지 본다(다른 대회 명단이 올라오는 경우가 있음). 대회명·장소·날짜는 팀 일정표 이미지에서 가져온다.
+2. **roster.json 작성** – `meets/<대회>/roster.json`. 형식은 스크립트 docstring 참고.
+   - `days`: 경기번호 백의 자리(1xx, 2xx …) → 날짜. 팀 일정표의 날짜별 종목과 맞춰 정한다.
+   - `swimmers`: 이름. 다른 팀에 동명이인이 있으면 `club`을 넣는다.
+   - `expected`: 팀 일정표(날짜·선수·종목)가 있으면 넣는다. 스크립트가 대진표와 대조해 불일치를 표시한다.
+3. **실행**
+   ```bash
+   python3 .claude/skills/swim-meet-schedule/scripts/swim_schedule.py START_LIST.pdf meets/<대회>/roster.json OUT_DIR
+   ```
+   콘솔 출력에서 `MISSING`, `CHECK MISMATCH`가 없는지 확인한다.
+4. **결과 확인** – `pdftoppm -r 60 -png schedule.pdf pg`로 렌더링해 보고, 완성 PDF를 사용자에게 보낸다.
+
+## 계산 방식
+
+- 세션 구분: 날짜마다 경기번호 순서로 보다가, 처음으로 **선수가 비어 있는 결승**이 나오는 곳부터 오후(결승) 세션.
+- 타임레이스(자유형 400m·800m·1500m 등): 오전에 선수가 들어 있는 `결` 종목(슬로우 조)과 오후의 같은 부·종목(패스트 조)을 묶는다. 전체 조 수 = 슬로우 조 수 + 패스트 조 수. 조 번호는 슬로우 1조부터 매기고 패스트 조가 마지막.
+- 시간: 오전/오후 시작 시각부터 조당 소요시간(`HEAT_MIN`)과 종목 사이 1분을 누적한 예상치. 소집 = 출전 `call_before_min`분 전(기본 20분).
+- 대회 측 시간표(종목별 시작 시각)가 있으면 그 시각을 우선한다. 이 경우 `estimate_times`의 시작점을 보정한다.
+
+## 필요 도구
+
+`pdftotext`(poppler), Node `playwright`(사전 설치된 Chromium), 한글 글꼴(`apt-get install -y fonts-nanum`).
