@@ -53,3 +53,12 @@ python3 .claude/skills/swim-meet-schedule/scripts/growth_report.py 손세담 서
 ```
 
 경기결과 시스템에 있는 모든 대회를 대상으로, 종목별 첫 대회→최근→최고 기록, 단축 폭·단축률·월평균, 대회별 예선→결승 변화와 직전 대회 대비, 기록 경신 횟수, 대회별 타임라인, 기록에서 읽히는 경향, 다가오는 대회 체크포인트를 정리한다.
+
+## 종목별 출전 선수 PB 순위표
+
+```bash
+python3 .claude/skills/swim-meet-schedule/scripts/event_ranking.py START_LIST.pdf OUT_DIR 203 316 \
+  --year 2026 --highlight 서울성일초 --title "2026 MBC배 남자초등부 평영 50m·200m PB 순위"
+```
+
+대진표 경기번호의 출전 선수 전원을 경기결과 시스템에서 찾아(이름 + 학년→출생년도 + 시도 + 소속) 해당 종목 PB로 순위를 매긴다. 기록 없는 선수는 하단에 '기록없음'으로 가나다순. 출력: PDF, 한 장짜리 PNG(`_전체.png`), JSON. `--from-json`으로 조회 없이 다시 그릴 수 있다.
