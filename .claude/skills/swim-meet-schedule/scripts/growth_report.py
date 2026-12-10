@@ -48,6 +48,7 @@ def build(rows):
     events = {}
     for r in rows:
         events.setdefault(r["event"], []).append(r)
+    multi_year = len({r["date"][:4] for r in rows}) > 1
     out = []
     for ev in sorted(events, key=event_key):
         rs = events[ev]
@@ -59,7 +60,9 @@ def build(rows):
             pre = next((r for r in mr if r["round"] == "예선"), None)
             fin = next((r for r in mr if r["round"] == "결승"), None)
             best = min(mr, key=lambda r: r["sec"])
-            steps.append({"meet": m, "short": short_meet(m), "date": min(r["date"] for r in mr),
+            d0 = min(r["date"] for r in mr)
+            steps.append({"meet": m, "short": short_meet(m) + (f" '{d0[2:4]}" if multi_year else ""), "date": d0,
+                          "division": mr[0]["division"],
                           "best": best, "pre": pre, "fin": fin,
                           "pre_to_fin": (fin["sec"] - pre["sec"]) if pre and fin else None})
         pb = None
@@ -148,6 +151,13 @@ def observations(evs):
     if f50 and f100:
         drop = f100["pb"]["best"]["sec"] - 2 * f50["pb"]["best"]["sec"]
         obs.append(f'자유형 100m 최고({disp(f100["pb"]["best"]["time"])})는 50m 최고의 2배보다 {drop:.2f}초 느림 — 후반 50m 유지력이 성장 포인트.')
+    divs = []
+    for e in evs:
+        for st in e["steps"]:
+            if st["division"] not in divs:
+                divs.append(st["division"])
+    if len(divs) > 1:
+        obs.append(f'출전 종별이 {" → ".join(esc(d) for d in divs)}로 바뀜 — 종별이 다른 대회 사이의 순위는 직접 비교하기 어렵고, 기록(초)으로 비교.')
     singles = [e for e in evs if len(e["steps"]) == 1]
     if singles:
         obs.append("1개 대회만 출전한 종목(" + ", ".join(esc(e["event"]) for e in singles)
@@ -213,7 +223,7 @@ def render(name, info, team, rows, meets_order, evs, upcoming, meet_label):
             tag = ("첫 기록" if s["delta_prev"] is None else ("★ 경신 " + sign(s["delta_prev"]) if s["is_pb"] else sign(s["delta_prev"])))
             evn.append(f'{esc(e["event"])} {disp(s["best"]["time"])} <span class="tg">{tag}</span>')
         d0, d1 = min(r["date"] for r in mr), max(r["date"] for r in mr)
-        tl += (f'<tr><td class="nw">{md(d0)}{"–" + md(d1) if d1 != d0 else ""}</td><td>{esc(m)}</td>'
+        tl += (f'<tr><td class="nw">{d0[:4]}. {md(d0)}{"–" + md(d1) if d1 != d0 else ""}</td><td>{esc(m)}</td>'
                f'<td class="c">{len(mr)}</td><td>{"<br>".join(evn)}</td></tr>')
 
     up = ""
@@ -227,7 +237,7 @@ def render(name, info, team, rows, meets_order, evs, upcoming, meet_label):
                     f'<td class="c">{heat} · {u["lane"]}레인</td>'
                     f'<td class="c t pbc">{disp(e["pb"]["best"]["time"]) if e else "-"}</td>'
                     f'<td class="c t">{disp(e["last"]["best"]["time"]) if e else "-"}<span class="sub">{e["last"]["short"] if e else ""}</span></td>'
-                    f'<td class="sm">{"최고기록 경신이면 시즌 " + str(e["pb_count"] + 1) + "번째 경신" if e else ""}</td></tr>')
+                    f'<td class="sm">{"최고기록 경신이면 " + str(e["pb_count"] + 1) + "번째 경신" if e else "첫 출전 종목 — 첫 공식 기록"}</td></tr>')
         up = (f'<h2>5. {esc(meet_label)} 체크포인트</h2><table><thead><tr><th>날짜</th><th>종목</th><th>조·레인</th>'
               f'<th>현재 최고</th><th>직전 대회 최고</th><th>비고</th></tr></thead><tbody>{trs}</tbody></table>')
 
@@ -269,13 +279,13 @@ ul.obs {{ margin:0; padding-left:16px; line-height:1.6; }}
 .notes {{ margin-top:10px; font-size:8.2pt; color:#5b6675; line-height:1.5; }}
 </style></head><body>
 <h1>{esc(name)} · 종목별 성장 리포트</h1>
-<div class="meta">{esc(team)} · {esc(info.get("성별", ""))} · {esc(info.get("출생년도", ""))} · 기간 {rows[0]["date"][:4]}.{span} · 자료: 대한체육회 경기결과 시스템(수영) · {today.year}.{today.month:02d}.{today.day:02d} 조회</div>
+<div class="meta">{esc(team)} · {esc(info.get("성별", ""))} · {esc(info.get("출생년도", ""))} · 기간 {rows[0]["date"].replace("-", ".")} – {rows[-1]["date"].replace("-", ".")} · 자료: 대한체육회 경기결과 시스템(수영) · {today.year}.{today.month:02d}.{today.day:02d} 조회</div>
 <div class="tiles">{tiles_html}</div>
 <h2>1. 종목별 성장 요약</h2>
 <table><thead><tr><th>종목</th><th>대회</th><th>첫 대회</th><th>최근 대회</th><th>최고 기록</th><th>단축</th><th>단축률</th><th>월평균</th></tr></thead><tbody>{summ}</tbody></table>
 <h2>2. 종목별 대회 흐름</h2>
 {''.join(cards)}
-<section class="p2">{single_html}
+<section>{single_html}
 <h2>3. 대회별 성장 타임라인</h2>
 <table><thead><tr><th>기간</th><th>대회</th><th>경기</th><th>종목별 대회 최고 (직전 대회 대비)</th></tr></thead><tbody>{tl}</tbody></table>
 <h2>4. 성장 분석</h2><ul class="obs">{obs}</ul>
