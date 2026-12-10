@@ -45,3 +45,11 @@ python3 .claude/skills/swim-meet-schedule/scripts/swimmer_report.py 손세담 �
 - 네트워크에서 `result.sports.or.kr`이 허용돼 있어야 한다.
 - 출력: `<이름>_<연도>_기록리포트.pdf`, 쪽별 PNG, JSON. 종목별 시즌 최고·첫 대회 대비 단축·결승 최고 순위, 대회별 전 경기 기록.
 - 시스템에 없는 대회(시·구 대회 등)는 빠진다는 점을 사용자에게 알린다.
+
+## 선수 성장 리포트 (전체 대회·전 종목)
+
+```bash
+python3 .claude/skills/swim-meet-schedule/scripts/growth_report.py 손세담 서울성일초 reports/2026 --schedule OUT_DIR/schedule.json
+```
+
+경기결과 시스템에 있는 모든 대회를 대상으로, 종목별 첫 대회→최근→최고 기록, 단축 폭·단축률·월평균, 대회별 예선→결승 변화와 직전 대회 대비, 기록 경신 횟수, 대회별 타임라인, 기록에서 읽히는 경향, 다가오는 대회 체크포인트를 정리한다.
