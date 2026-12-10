@@ -32,3 +32,16 @@ description: 수영대회 출전선수 명단(대진표) PDF에서 우리 팀 �
 ## 필요 도구
 
 `pdftotext`(poppler), Node `playwright`(사전 설치된 Chromium), 한글 글꼴(`apt-get install -y fonts-nanum`).
+
+## 선수 시즌 기록 리포트
+
+대한수영연맹 홈페이지의 '대회결과'는 대한체육회 경기결과 시스템(result.sports.or.kr/SW)으로 연결된다. 선수 이름으로 통합검색 → 기록확인(대회참가이력)을 가져와 종목별·대회별 기록 리포트를 만든다.
+
+```bash
+python3 .claude/skills/swim-meet-schedule/scripts/swimmer_report.py 손세담 서울성일초 2026 reports/2026 \
+  --schedule OUT_DIR/schedule.json   # 선택: 다가오는 대회 출전 종목과 시즌 최고기록 비교
+```
+
+- 네트워크에서 `result.sports.or.kr`이 허용돼 있어야 한다.
+- 출력: `<이름>_<연도>_기록리포트.pdf`, 쪽별 PNG, JSON. 종목별 시즌 최고·첫 대회 대비 단축·결승 최고 순위, 대회별 전 경기 기록.
+- 시스템에 없는 대회(시·구 대회 등)는 빠진다는 점을 사용자에게 알린다.
