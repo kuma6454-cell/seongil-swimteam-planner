@@ -63,7 +63,8 @@ def resolve(s, entry, year, div, cache):
     """Return (player, note) or (None, reason)."""
     hits = search_players(s, entry["name"])
     male = "남" in div
-    birth = year - 6 - int(entry["grade"]) if entry.get("grade", "").isdigit() else None
+    school_age = 12 if "중학부" in div else (15 if "고등부" in div else 6)  # 학년 → 출생년도
+    birth = year - school_age - int(entry["grade"]) if entry.get("grade", "").isdigit() else None
     c = [h for h in hits if (h["gender"] in ("M", "남자", "남")) == male] or hits
     if birth:
         c2 = [h for h in c if h["birth"] in (birth, birth - 1, birth + 1)]

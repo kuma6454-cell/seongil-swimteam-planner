@@ -62,3 +62,13 @@ python3 .claude/skills/swim-meet-schedule/scripts/event_ranking.py START_LIST.pd
 ```
 
 대진표 경기번호의 출전 선수 전원을 경기결과 시스템에서 찾아(이름 + 학년→출생년도 + 시도 + 소속) 해당 종목 PB로 순위를 매긴다. 기록 없는 선수는 하단에 '기록없음'으로 가나다순. 출력: PDF, 한 장짜리 PNG(`_전체.png`), JSON. `--from-json`으로 조회 없이 다시 그릴 수 있다.
+
+## 대진표 + 전 선수 PB (조별)
+
+```bash
+python3 .claude/skills/swim-meet-schedule/scripts/heat_sheet_pb.py START_LIST.pdf OUT_DIR --day 3 \
+  --swimmers 손세담,김서하 --title "2026 MBC배 3일차 대진표 PB"
+```
+
+그날 우리 선수가 나가는 종목(타임레이스는 오후 패스트 조 포함)을 대진표 순서 그대로, 조마다 레인 1~8 선수 전원의 PB와 종목 내 PB 순위를 채운다. 183명 기준 약 30분 걸리므로 백그라운드로 돌린다. `--from-json`으로 조회 없이 다시 그린다.
+학년 → 출생년도: 초등 `연도-6-학년`, 중학 `연도-12-학년`, 고등 `연도-15-학년`.
