@@ -55,13 +55,17 @@ def lookup(events, year, cache_path):
         for h in sorted(e["heats"]):
             for lane, x in sorted(e["heats"][h]["lanes"].items()):
                 key = (x["name"], x["sido"], x["club"], x["grade"])
-                if key not in who:
-                    who[key] = resolve(s, x, year, e["div"], hist)
-                    time.sleep(0.15)
-                p, note = who[key]
+                try:
+                    if key not in who:
+                        who[key] = resolve(s, x, year, e["div"], hist)
+                        time.sleep(0.15)
+                    p, note = who[key]
+                    rows = history(s, p["idNo"], x["name"], hist)[1] if p else []
+                except Exception as err:  # one bad page must not lose the whole run
+                    p, note, rows = None, f"조회 오류({type(err).__name__})", []
+                    who[key] = (None, note)
                 x["note"] = note
                 if p:
-                    _, rows = history(s, p["idNo"], x["name"], hist)
                     pb = pb_for(rows, e["stroke"])
                     if pb:
                         x["pb"] = {k: pb[k] for k in ("time", "sec", "date", "meet", "round_raw")}

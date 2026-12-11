@@ -78,7 +78,7 @@ def fetch_history(s, idno, name):
         rnd = v[2].translate(FULLWIDTH)
         m = re.match(r"(예선|결승|타임레이스)?\D*(\d*)", rnd)
         rows.append({
-            "meet": meet, "date": last_date.replace(".", "-"), "event": v[1],
+            "meet": meet, "date": (last_date or "").replace(".", "-"), "event": v[1],
             "round": "결승" if "결승" in rnd else ("예선" if "예선" in rnd else rnd),
             "heat": m.group(2) if m else "", "round_raw": rnd,
             "division": v[3], "team": v[4], "time": v[5], "rank": v[6]})
