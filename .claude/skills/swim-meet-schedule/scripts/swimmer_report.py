@@ -104,9 +104,11 @@ def event_key(ev):
 
 
 def analyse(rows, year):
-    rows = [r for r in rows if r["date"].startswith(str(year)) and secs(r["time"])]
-    for r in rows:
+    season = [r for r in rows if r["date"].startswith(str(year))]
+    for r in season:
         r["sec"] = secs(r["time"])
+    blank = [r for r in season if not r["sec"] and r["round"] == "예선"]
+    rows = [r for r in season if r["sec"]]
     rows.sort(key=lambda r: (r["date"], r["round"] != "예선"))
     events = {}
     for r in rows:
@@ -131,7 +133,7 @@ def analyse(rows, year):
             "gain": trend[0]["sec"] - best["sec"],
             "finals": len(finals), "best_final": best_final})
     meets = []
-    for r in rows:
+    for r in sorted(rows + blank, key=lambda r: (r["meet"], r["date"])):
         if not meets or meets[-1]["meet"] != r["meet"]:
             meets.append({"meet": r["meet"], "start": r["date"], "rows": []})
         meets[-1]["rows"].append(r)
@@ -239,8 +241,11 @@ def render(info, name, team_full, year, rows, summary, meets, upcoming, meet_lab
         span = md(m["start"]) if m["start"] == m["end"] else f'{md(m["start"])}–{md(m["end"])}'
         body = "".join(
             f'<tr><td class="nw">{md(r["date"])}</td><td class="nw">{esc(r["event"])}</td>'
-            f'<td class="c nw">{r["round_raw"]}</td><td class="c t{" pbc" if abs(r["sec"] - best_by_ev[r["event"]]["best"]["sec"]) < 1e-9 else ""}">{r["time"]}</td>'
-            f'<td class="c">{r["rank"]}</td></tr>' for r in m["rows"])
+            f'<td class="c nw">{r["round_raw"]}</td>'
+            + (f'<td class="c t{" pbc" if abs(r["sec"] - best_by_ev[r["event"]]["best"]["sec"]) < 1e-9 else ""}">{r["time"]}</td>'
+               f'<td class="c">{r["rank"]}</td></tr>' if r["sec"] else
+               '<td class="c sm" colspan="2">기록 없음 (결과 미게시·기권 등)</td></tr>')
+            for r in sorted(m["rows"], key=lambda r: (r["date"], r["round"] != "예선")))
         meet_rows.append(f'<section class="meet"><h3>{esc(m["meet"])}<span class="span">{span}</span></h3>'
                          f'<table><thead><tr><th>날짜</th><th>종목</th><th>경기구분</th><th>기록</th><th>순위</th></tr></thead>'
                          f'<tbody>{body}</tbody></table></section>')
